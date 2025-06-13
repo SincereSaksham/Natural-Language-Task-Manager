@@ -9,47 +9,27 @@ openai.api_key = os.getenv("OPENAI_API_KEY")
 
 
 def extract_task_info(text):
-    prompt = f"""
-You are a smart assistant that extracts structured task information from natural language input.
-
-Extract the following fields from this input:
-- title: What the task is about (short and clear)
-- assignee: The name of the person to whom the task is assigned (just the first name)
-- due_text: Due date/time exactly as mentioned (e.g., "tomorrow 5pm", "20th June 11pm")
-
-Example input:  
-"Finish landing page Aman by 11pm 20th June P1"
-
-Expected JSON output:
-{{
-  "title": "Finish landing page",
-  "assignee": "Aman",
-  "due_text": "20th June 11pm"
-}}
-
-Now extract from:
-"{text}"
-
-Respond only with valid JSON.
-"""
-
-
-
     try:
+        # Load prompt template from file
+        with open("single_task_extraction_prompt.txt", "r", encoding="utf-8") as f:
+            prompt_template = f.read()
+
+        # Inject the input text into the template
+        prompt = prompt_template.replace("{text}", text)
+
+        # Make the API call
         response = openai.ChatCompletion.create(
             model="gpt-3.5-turbo",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.2,
         )
         content = response.choices[0].message["content"]
-
-        # Parse GPT response into a Python dictionary
         task_data = json.loads(content)
 
         return {
             "title": task_data.get("title", text),
             "assignee": task_data.get("assignee", None),
-            "due_datetime": task_data.get("due_text", None),  # string format
+            "due_datetime": task_data.get("due_text", None),
         }
 
     except Exception as e:
@@ -58,5 +38,26 @@ Respond only with valid JSON.
             "title": text,
             "assignee": None,
             "due_datetime": None,
-            "priority": "P3"
         }
+
+
+
+def extract_transcript_tasks(transcript_text):
+    with open('multiple_task_extraction_prompt.txt', 'r', encoding='utf-8') as f:
+        prompt_template = f.read()
+
+    prompt = prompt_template.format(transcript_text=transcript_text)
+
+    try:
+        response = openai.ChatCompletion.create(
+            model="gpt-3.5-turbo",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.3,
+        )
+        content = response.choices[0].message["content"]
+        tasks = json.loads(content)
+        return tasks  # list of dicts
+
+    except Exception as e:
+        print("⚠️ GPT multi-task parser failed:", e)
+        return []

@@ -14,6 +14,18 @@ A dynamic and responsive task manager powered by Flask, OpenAI, and Bootstrap. I
   - **Assignee** → `Aman`  
   - **Due Date** → `20th June 11pm`  
   - **Priority** → `P1`  
+ 
+  Now also it Allow users to paste an entire meeting transcript:
+- 
+  `Aman you take the landing page by 10pm tomorrow. Rajeev you take care of client follow-up by Wednesday. Shreya please review the marketing deck tonight`
+- Example Output:
+
+| Task                    | Assigned To | Due Date/Time       | Priority |
+|-------------------------|-------------|---------------------|----------|
+| Take the landing page   | Aman        | 10:00 PM, Tomorrow  | P3       |
+| Client follow-up        | Rajeev      | Wednesday           | P3       |
+| Review the marketing deck | Shreya     | Tonight             | P3       |
+
 
 - ✅ **Mark Complete**  
   Tasks marked as complete get green text with strikethrough.
@@ -32,6 +44,9 @@ A dynamic and responsive task manager powered by Flask, OpenAI, and Bootstrap. I
 
 - ⚡ **Spinner Loader**  
   A loading spinner shows on all API interactions.
+
+- () **Dark Mode Button**  
+  User now can switch to dark mode by click the button. 
 
 ---
 
@@ -89,13 +104,15 @@ However, due to potential hallucinations, we **manually override priority** if t
 
 ---
 
-# 🧪 Example Inputs
-| Input Text                                    | Result                     |
-| --------------------------------------------- | -------------------------- |
-| `Update resume Saksham by Sunday 7pm P2`      | Saksham, Sunday 7pm, P2    |
-| `Call Ria regarding meeting tomorrow evening` | Ria, tomorrow evening, P3  |
-| `Deploy new model Pranav 18th June 11am P1`   | Pranav, 18th June 11am, P1 |
+# 🧪 ScreenShots
+![img.png](img.png)
 
+![img_1.png](img_1.png)
+
+
+- Added two more fields
+- created : That is when the task was created. 
+- updated : That is when the task was updated. 
 
 ---
 

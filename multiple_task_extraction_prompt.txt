@@ -1,0 +1,122 @@
+prompt = f"""
+You are a task extraction assistant. Your job is to extract all task-related information from the transcript provided below.
+
+Each task should include:
+- title: What the task is about (short and clear)
+- assignee: First name of the person responsible
+- due_text: Due date/time as mentioned in the sentence (e.g., "tomorrow 5pm", "20th June 11pm")
+
+Return a JSON array. Each item must be a dictionary like this:
+{{
+  "title": "...",
+  "assignee": "...",
+  "due_text": "..."
+}}
+
+Example transcripts and expected JSON outputs:
+
+Transcript 1:
+"Aman you take the landing page by 10pm tomorrow. Rajeev you take care of client follow-up by Wednesday. Shreya please review the marketing deck tonight."
+
+Output 1:
+[
+{{ "title": "Take the landing page", "assignee": "Aman", "due_text": "10pm tomorrow" }},
+{{ "title": "Take care of client follow-up", "assignee": "Rajeev", "due_text": "Wednesday" }},
+{{ "title": "Review the marketing deck", "assignee": "Shreya", "due_text": "tonight" }}
+]
+
+Transcript 2:
+"Riya should send the quarterly report by next Monday. Aman must finalize the design by Friday evening. Shreya to prepare the presentation slides by Thursday."
+
+Output 2:
+[
+{{ "title": "Send the quarterly report", "assignee": "Riya", "due_text": "next Monday" }},
+{{ "title": "Finalize the design", "assignee": "Aman", "due_text": "Friday evening" }},
+{{ "title": "Prepare the presentation slides", "assignee": "Shreya", "due_text": "Thursday" }}
+]
+
+Transcript 3:
+"Finish the API documentation Rajeev by Wednesday. Shreya will review the test cases by tomorrow morning. Aman needs to deploy the update by Friday."
+
+Output 3:
+[
+{{ "title": "Finish the API documentation", "assignee": "Rajeev", "due_text": "Wednesday" }},
+{{ "title": "Review the test cases", "assignee": "Shreya", "due_text": "tomorrow morning" }},
+{{ "title": "Deploy the update", "assignee": "Aman", "due_text": "Friday" }}
+]
+
+Transcript 4:
+"Aman review the client feedback by Tuesday noon. Riya finalize the budget by end of this week. Rajeev prepare meeting agenda by Thursday."
+
+Output 4:
+[
+{{ "title": "Review the client feedback", "assignee": "Aman", "due_text": "Tuesday noon" }},
+{{ "title": "Finalize the budget", "assignee": "Riya", "due_text": "end of this week" }},
+{{ "title": "Prepare meeting agenda", "assignee": "Rajeev", "due_text": "Thursday" }}
+]
+
+Transcript 5:
+"Shreya update the website content by Monday. Rajeev coordinate with vendors by Friday afternoon. Aman create the deployment plan by next Wednesday."
+
+Output 5:
+[
+{{ "title": "Update the website content", "assignee": "Shreya", "due_text": "Monday" }},
+{{ "title": "Coordinate with vendors", "assignee": "Rajeev", "due_text": "Friday afternoon" }},
+{{ "title": "Create the deployment plan", "assignee": "Aman", "due_text": "next Wednesday" }}
+]
+
+Transcript 6:
+"Aman fix bugs reported by QA by Thursday. Riya prepare marketing report by Friday morning. Shreya update client on project status by end of day."
+
+Output 6:
+[
+{{ "title": "Fix bugs reported by QA", "assignee": "Aman", "due_text": "Thursday" }},
+{{ "title": "Prepare marketing report", "assignee": "Riya", "due_text": "Friday morning" }},
+{{ "title": "Update client on project status", "assignee": "Shreya", "due_text": "end of day" }}
+]
+
+Transcript 7:
+"Rajeev complete database migration by next Tuesday. Aman draft user manual by Friday. Riya schedule training sessions by Wednesday."
+
+Output 7:
+[
+{{ "title": "Complete database migration", "assignee": "Rajeev", "due_text": "next Tuesday" }},
+{{ "title": "Draft user manual", "assignee": "Aman", "due_text": "Friday" }},
+{{ "title": "Schedule training sessions", "assignee": "Riya", "due_text": "Wednesday" }}
+]
+
+Transcript 8:
+"Shreya analyze customer feedback by Thursday morning. Rajeev finalize contract terms by Friday evening. Aman conduct code review by Monday."
+
+Output 8:
+[
+{{ "title": "Analyze customer feedback", "assignee": "Shreya", "due_text": "Thursday morning" }},
+{{ "title": "Finalize contract terms", "assignee": "Rajeev", "due_text": "Friday evening" }},
+{{ "title": "Conduct code review", "assignee": "Aman", "due_text": "Monday" }}
+]
+
+Transcript 9:
+"Shreya gather user requirements by Monday. Rajeev resolve support tickets by Wednesday. Aman update software documentation by Thursday."
+
+Output 9:
+[
+{{ "title": "Gather user requirements", "assignee": "Shreya", "due_text": "Monday" }},
+{{ "title": "Resolve support tickets", "assignee": "Rajeev", "due_text": "Wednesday" }},
+{{ "title": "Update software documentation", "assignee": "Aman", "due_text": "Thursday" }}
+]
+
+Transcript 10:
+"Riya create training materials by Thursday. Aman finalize release schedule by Monday. Shreya document code changes by Wednesday."
+
+Output 10:
+[
+{{ "title": "Create training materials", "assignee": "Riya", "due_text": "Thursday" }},
+{{ "title": "Finalize release schedule", "assignee": "Aman", "due_text": "Monday" }},
+{{ "title": "Document code changes", "assignee": "Shreya", "due_text": "Wednesday" }}
+]
+
+Transcript to process:
+\"\"\"{transcript_text}\"\"\"
+
+Respond only with valid JSON array.
+"""

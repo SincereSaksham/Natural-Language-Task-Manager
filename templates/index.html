@@ -6,10 +6,16 @@
   <title>Smart Task Board</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+  <style>
+    td small {
+      font-size: 0.75rem;
+      color: #555;
+    }
+  </style>
 </head>
 <body>
 
-  <!-- ✅ Decorative Abstract SVG -->
+  <!-- Decorative Background SVG -->
   <svg style="position: absolute; top: -100px; left: -100px; z-index: -1;" width="500" height="500" viewBox="0 0 500 500" fill="none">
     <defs>
       <linearGradient id="abstractGradient" x1="0" y1="0" x2="1" y2="1">
@@ -21,133 +27,276 @@
   </svg>
 
   <div class="container">
-    <h2>📝 Smart Task Board</h2>
-
-    <div class="input-group mb-3">
-      <input type="text" id="taskInput" class="form-control" placeholder="Enter a task like 'Finish landing page Aman by 11pm 20th June'">
-      <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+    <!-- Header -->
+    <div class="header-section">
+      <h2>📝 Smart Task Board</h2>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+        <span class="theme-icon">🌙</span>
+      </button>
     </div>
 
-    <!-- ✅ Responsive table wrapper -->
-    <div class="table-responsive">
-      <table class="table table-bordered bg-white">
-        <thead class="table-light">
-          <tr>
-            <th>Task</th>
-            <th>Assignee</th>
-            <th>Due Date</th>
-            <th>Priority</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="taskTable"></tbody>
-      </table>
+    <!-- Tabs -->
+    <div class="tab-container">
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('single')" data-tab="single">✏️ Single Task</button>
+        <button class="tab-btn" onclick="switchTab('transcript')" data-tab="transcript">📄 Transcript Parser</button>
+      </div>
+
+      <div class="tab-content">
+        <!-- Single Task Tab -->
+        <div id="single-tab" class="tab-pane active">
+          <div class="input-card">
+            <h5>Add Single Task</h5>
+            <p class="input-description">Enter a task like: <code>Finish landing page Aman by 11pm 20th June P1</code></p>
+            <div class="input-group">
+              <input type="text" id="taskInput" class="form-control" placeholder="Enter a task like 'Finish landing page Aman by 11pm 20th June'">
+              <button class="btn btn-primary" onclick="addTask()">
+                <span class="btn-text">Add Task</span>
+                <span class="btn-icon">➕</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transcript Parser Tab -->
+        <div id="transcript-tab" class="tab-pane">
+          <div class="input-card">
+            <h5>Parse Meeting Transcript</h5>
+            <p class="input-description">Paste an entire meeting transcript to extract multiple tasks automatically.</p>
+            <div class="transcript-input-group">
+              <textarea id="transcriptInput" class="form-control transcript-textarea" rows="6"
+                placeholder="Paste your meeting transcript here..."></textarea>
+              <button class="btn btn-primary transcript-btn" onclick="parseTranscript()">
+                <span class="btn-text">Parse Transcript</span>
+                <span class="btn-icon">🧠</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Task Table -->
+    <div class="table-section">
+      <div class="table-header">
+        <h5>📋 All Tasks</h5>
+        <div class="task-stats">
+          <span id="taskCount" class="stat-badge">0 tasks</span>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered task-table">
+          <thead class="table-light">
+            <tr>
+              <th>Task</th>
+              <th>Assignee</th>
+              <th>Due Date</th>
+              <th>Priority</th>
+              <th>Created</th>
+              <th>Updated</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="taskTable"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <!-- Loading Spinner -->
   <div id="loadingSpinner">
-    <div class="spinner-border text-primary" role="status"></div>
+    <div class="spinner-container">
+      <div class="spinner-border text-primary" role="status"></div>
+      <span class="loading-text">Processing...</span>
+    </div>
   </div>
 
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container"></div>
+
   <script>
+    function toggleTheme() {
+      document.body.classList.toggle('dark-theme');
+      const themeIcon = document.querySelector('.theme-icon');
+      themeIcon.textContent = document.body.classList.contains('dark-theme') ? '☀️' : '🌙';
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+      document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast-notification toast-${type}`;
+      toast.textContent = message;
+      document.getElementById('toastContainer').appendChild(toast);
+      setTimeout(() => toast.classList.add('show'), 100);
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
     function showLoading() {
-      document.getElementById("loadingSpinner").style.display = "block";
+      document.getElementById("loadingSpinner").style.display = "flex";
     }
 
     function hideLoading() {
       document.getElementById("loadingSpinner").style.display = "none";
     }
 
+    function updateTaskCount() {
+      const taskRows = document.querySelectorAll('#taskTable tr').length;
+      document.getElementById('taskCount').textContent = `${taskRows} task${taskRows !== 1 ? 's' : ''}`;
+    }
+
     async function loadTasks() {
       showLoading();
-      const res = await fetch('/all');
-      const tasks = await res.json();
-      const table = document.getElementById("taskTable");
-      table.innerHTML = "";
-      tasks.forEach(task => {
-        const completedClass = task.is_completed ? "completed-task" : "";
-        const disabledAttr = task.is_completed ? "disabled" : "";
+      try {
+        const res = await fetch('/all');
+        const tasks = await res.json();
+        const table = document.getElementById("taskTable");
+        table.innerHTML = "";
 
-        table.innerHTML += `
-          <tr id="task-${task.id}" class="${completedClass}">
-            <td data-label="Task">
-              <input class="form-control title-input" value="${task.title}" ${disabledAttr}>
-            </td>
-            <td data-label="Assignee">
-              <input class="form-control assignee-input" value="${task.assignee || ''}" ${disabledAttr}>
-            </td>
-            <td data-label="Due Date">
-              <input class="form-control due-input" value="${task.due_datetime || ''}" ${disabledAttr}>
-            </td>
-            <td data-label="Priority">
-              <select class="form-select priority-input" ${disabledAttr}>
-                <option value="P1" ${task.priority === "P1" ? "selected" : ""}>P1</option>
-                <option value="P2" ${task.priority === "P2" ? "selected" : ""}>P2</option>
-                <option value="P3" ${task.priority === "P3" ? "selected" : ""}>P3</option>
-                <option value="P4" ${task.priority === "P4" ? "selected" : ""}>P4</option>
-              </select>
-            </td>
-            <td data-label="Actions">
-              <button class="btn btn-success btn-sm" onclick="completeTask(${task.id})">✅</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteTask(${task.id})">🗑️</button>
-              <button class="btn btn-secondary btn-sm" onclick="saveTask(${task.id})">💾</button>
-            </td>
-          </tr>`;
-      });
+        tasks.forEach(task => {
+          const completedClass = task.is_completed ? "completed-task" : "";
+          const disabledAttr = task.is_completed ? "disabled" : "";
+          const priorityClass = `priority-${task.priority.toLowerCase()}`;
+
+          table.innerHTML += `
+            <tr id="task-${task.id}" class="${completedClass}">
+              <td><input class="form-control title-input" value="${task.title}" ${disabledAttr}></td>
+              <td><input class="form-control assignee-input" value="${task.assignee || ''}" ${disabledAttr}></td>
+              <td><input class="form-control due-input" value="${task.due_datetime || ''}" ${disabledAttr}></td>
+              <td>
+                <select class="form-select priority-input" ${disabledAttr}>
+                  <option value="P1" ${task.priority === "P1" ? "selected" : ""}>P1 🔴</option>
+                  <option value="P2" ${task.priority === "P2" ? "selected" : ""}>P2 🟠</option>
+                  <option value="P3" ${task.priority === "P3" ? "selected" : ""}>P3 🔵</option>
+                  <option value="P4" ${task.priority === "P4" ? "selected" : ""}>P4 🟢</option>
+                </select>
+              </td>
+              <td><small>${task.created_at ? new Date(task.created_at).toLocaleString() : '-'}</small></td>
+              <td><small>${task.updated_at ? new Date(task.updated_at).toLocaleString() : '-'}</small></td>
+              <td>
+                <div class="action-buttons">
+                  <button class="btn btn-success btn-sm" onclick="completeTask(${task.id})">✅</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteTask(${task.id})">🗑️</button>
+                  <button class="btn btn-secondary btn-sm" onclick="saveTask(${task.id})">💾</button>
+                </div>
+              </td>
+            </tr>`;
+        });
+
+        updateTaskCount();
+      } catch (error) {
+        showToast('Failed to load tasks', 'error');
+      }
       hideLoading();
     }
 
     async function addTask() {
       const text = document.getElementById("taskInput").value.trim();
-      if (!text) return;
+      if (!text) return showToast('Please enter a task', 'warning');
+
       showLoading();
-      await fetch('/add', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-      });
-      document.getElementById("taskInput").value = '';
-      await loadTasks();
+      try {
+        await fetch('/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+
+        document.getElementById("taskInput").value = '';
+        await loadTasks();
+        showToast('Task added successfully!');
+      } catch {
+        showToast('Failed to add task', 'error');
+      }
+      hideLoading();
+    }
+
+    async function parseTranscript() {
+      const text = document.getElementById("transcriptInput").value.trim();
+      if (!text) return showToast('Please enter a transcript', 'warning');
+
+      showLoading();
+      try {
+        const res = await fetch('/parse-transcript', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transcript: text })
+        });
+
+        const result = await res.json();
+        document.getElementById("transcriptInput").value = '';
+        await loadTasks();
+        showToast(`${result.tasks_added} tasks extracted and added!`);
+      } catch {
+        showToast('Failed to parse transcript', 'error');
+      }
       hideLoading();
     }
 
     async function completeTask(id) {
       showLoading();
-      await fetch(`/complete/${id}`, { method: 'POST' });
-      await loadTasks();
+      try {
+        await fetch(`/complete/${id}`, { method: 'POST' });
+        await loadTasks();
+        showToast('Task completed!');
+      } catch {
+        showToast('Failed to complete task', 'error');
+      }
       hideLoading();
     }
 
     async function deleteTask(id) {
+      if (!confirm('Are you sure you want to delete this task?')) return;
       showLoading();
-      await fetch(`/delete/${id}`, { method: 'DELETE' });
-      await loadTasks();
+      try {
+        await fetch(`/delete/${id}`, { method: 'DELETE' });
+        await loadTasks();
+        showToast('Task deleted!');
+      } catch {
+        showToast('Failed to delete task', 'error');
+      }
       hideLoading();
     }
 
     async function saveTask(id) {
       showLoading();
-      const row = document.getElementById(`task-${id}`);
-      const title = row.querySelector('.title-input').value;
-      const assignee = row.querySelector('.assignee-input').value;
-      const due_datetime = row.querySelector('.due-input').value;
-      const priority = row.querySelector('.priority-input').value;
+      try {
+        const row = document.getElementById(`task-${id}`);
+        const title = row.querySelector('.title-input').value;
+        const assignee = row.querySelector('.assignee-input').value;
+        const due_datetime = row.querySelector('.due-input').value;
+        const priority = row.querySelector('.priority-input').value;
 
-      await fetch(`/update/${id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, assignee, due_datetime, priority })
-      });
+        await fetch(`/update/${id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, assignee, due_datetime, priority })
+        });
 
-      await loadTasks();
+        await loadTasks();
+        showToast('Task updated!');
+      } catch {
+        showToast('Failed to update task', 'error');
+      }
       hideLoading();
     }
+
+    document.getElementById('taskInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') addTask();
+    });
 
     window.onload = loadTasks;
   </script>
 
-  <!-- ✅ Footer -->
   <footer class="text-center mt-5 py-3 border-top small text-muted">
     © <span id="year"></span> Saksham &middot;
     <a href="https://github.com/SincereSaksham" target="_blank" class="text-decoration-none">GitHub</a> &middot;
