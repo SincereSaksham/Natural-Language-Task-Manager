@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Task Board</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ✅ Decorative Abstract SVG -->
+  <svg style="position: absolute; top: -100px; left: -100px; z-index: -1;" width="500" height="500" viewBox="0 0 500 500" fill="none">
+    <defs>
+      <linearGradient id="abstractGradient" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#cce5ff"/>
+        <stop offset="100%" stop-color="#ffffff"/>
+      </linearGradient>
+    </defs>
+    <path fill="url(#abstractGradient)" d="M392.5,307Q355,364,307,392.5Q259,421,202.5,412.5Q146,404,98,358Q50,312,51.5,250Q53,188,87,132.5Q121,77,187.5,64Q254,51,309,87Q364,123,394,186.5Q424,250,392.5,307Z"/>
+  </svg>
+
+  <div class="container">
+    <h2>📝 Smart Task Board</h2>
+
+    <div class="input-group mb-3">
+      <input type="text" id="taskInput" class="form-control" placeholder="Enter a task like 'Finish landing page Aman by 11pm 20th June'">
+      <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+    </div>
+
+    <!-- ✅ Responsive table wrapper -->
+    <div class="table-responsive">
+      <table class="table table-bordered bg-white">
+        <thead class="table-light">
+          <tr>
+            <th>Task</th>
+            <th>Assignee</th>
+            <th>Due Date</th>
+            <th>Priority</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="taskTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div id="loadingSpinner">
+    <div class="spinner-border text-primary" role="status"></div>
+  </div>
+
+  <script>
+    function showLoading() {
+      document.getElementById("loadingSpinner").style.display = "block";
+    }
+
+    function hideLoading() {
+      document.getElementById("loadingSpinner").style.display = "none";
+    }
+
+    async function loadTasks() {
+      showLoading();
+      const res = await fetch('/all');
+      const tasks = await res.json();
+      const table = document.getElementById("taskTable");
+      table.innerHTML = "";
+      tasks.forEach(task => {
+        const completedClass = task.is_completed ? "completed-task" : "";
+        const disabledAttr = task.is_completed ? "disabled" : "";
+
+        table.innerHTML += `
+          <tr id="task-${task.id}" class="${completedClass}">
+            <td data-label="Task">
+              <input class="form-control title-input" value="${task.title}" ${disabledAttr}>
+            </td>
+            <td data-label="Assignee">
+              <input class="form-control assignee-input" value="${task.assignee || ''}" ${disabledAttr}>
+            </td>
+            <td data-label="Due Date">
+              <input class="form-control due-input" value="${task.due_datetime || ''}" ${disabledAttr}>
+            </td>
+            <td data-label="Priority">
+              <select class="form-select priority-input" ${disabledAttr}>
+                <option value="P1" ${task.priority === "P1" ? "selected" : ""}>P1</option>
+                <option value="P2" ${task.priority === "P2" ? "selected" : ""}>P2</option>
+                <option value="P3" ${task.priority === "P3" ? "selected" : ""}>P3</option>
+                <option value="P4" ${task.priority === "P4" ? "selected" : ""}>P4</option>
+              </select>
+            </td>
+            <td data-label="Actions">
+              <button class="btn btn-success btn-sm" onclick="completeTask(${task.id})">✅</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteTask(${task.id})">🗑️</button>
+              <button class="btn btn-secondary btn-sm" onclick="saveTask(${task.id})">💾</button>
+            </td>
+          </tr>`;
+      });
+      hideLoading();
+    }
+
+    async function addTask() {
+      const text = document.getElementById("taskInput").value.trim();
+      if (!text) return;
+      showLoading();
+      await fetch('/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      document.getElementById("taskInput").value = '';
+      await loadTasks();
+      hideLoading();
+    }
+
+    async function completeTask(id) {
+      showLoading();
+      await fetch(`/complete/${id}`, { method: 'POST' });
+      await loadTasks();
+      hideLoading();
+    }
+
+    async function deleteTask(id) {
+      showLoading();
+      await fetch(`/delete/${id}`, { method: 'DELETE' });
+      await loadTasks();
+      hideLoading();
+    }
+
+    async function saveTask(id) {
+      showLoading();
+      const row = document.getElementById(`task-${id}`);
+      const title = row.querySelector('.title-input').value;
+      const assignee = row.querySelector('.assignee-input').value;
+      const due_datetime = row.querySelector('.due-input').value;
+      const priority = row.querySelector('.priority-input').value;
+
+      await fetch(`/update/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, assignee, due_datetime, priority })
+      });
+
+      await loadTasks();
+      hideLoading();
+    }
+
+    window.onload = loadTasks;
+  </script>
+
+  <!-- ✅ Footer -->
+  <footer class="text-center mt-5 py-3 border-top small text-muted">
+    © <span id="year"></span> Saksham &middot;
+    <a href="https://github.com/SincereSaksham" target="_blank" class="text-decoration-none">GitHub</a> &middot;
+    Made with ❤️ using Flask + OpenAI
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+
+</body>
+</html>
