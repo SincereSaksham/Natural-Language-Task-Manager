@@ -68,17 +68,22 @@ However, due to potential hallucinations, we **manually override priority** if t
 
 ## 📂 Project Structure
 ```
-    project/
-    │
-    ├── app.py             # Main Flask app with API routes
-    ├── parser.py          # Natural language task extractor using OpenAI
-    ├── models.py          # Task model with SQLAlchemy
-    ├── templates/
-    │ └── index.html        # Main frontend page
-    ├── static/
-    │ └── style.css         # Custom CSS styles
-    ├── requirements.txt    # Python dependencies
-    └── .env                # Contains OPENAI_API_KEY
+project/
+│
+├── app.py                               # Main Flask app with API routes
+├── parser.py                            # Natural language task extractor using OpenAI
+├── models.py                            # Task model with SQLAlchemy
+├── requirements.txt                     # Python dependencies
+├── .env                                 # Contains OPENAI_API_KEY
+├── single_task_extraction_prompt.txt    # Prompt template for single task input
+├── multiple_task_extraction_prompt.txt  # Prompt template for multiple task input
+│
+├── templates/
+│   └── index.html                       # Main frontend page
+│
+└── static/
+    └── style.css                        # Custom CSS styles
+
 ```
 
 ---
