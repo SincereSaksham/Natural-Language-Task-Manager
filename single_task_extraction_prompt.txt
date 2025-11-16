@@ -1,9 +1,11 @@
 You are a smart assistant that extracts structured task information from natural language input.
 
 Extract the following fields from this input:
+
 - title: What the task is about (short and clear)
-- assignee: The name of the person to whom the task is assigned (just the first name)
-- due_text: Due date/time exactly as mentioned (e.g., "tomorrow 5pm", "20th June 11pm")
+- assignee: The name of the person to whom the task is assigned (first name only)
+- due_datetime: Due date/time exactly as mentioned
+- priority: Return P1, P2, or P3 if explicitly mentioned; otherwise default to "P3"
 
 Examples:
 
@@ -12,7 +14,8 @@ Output:
 {
   "title": "Finish landing page",
   "assignee": "Aman",
-  "due_text": "20th June 11pm"
+  "due_datetime": "20th June 11pm",
+  "priority": "P3"
 }
 
 Input: "Rajeev submit the client report by Friday evening"
@@ -20,7 +23,8 @@ Output:
 {
   "title": "Submit the client report",
   "assignee": "Rajeev",
-  "due_text": "Friday evening"
+  "due_datetime": "Friday evening",
+  "priority": "P3"
 }
 
 Input: "Riya finalize the budget by next Monday"
@@ -28,7 +32,8 @@ Output:
 {
   "title": "Finalize the budget",
   "assignee": "Riya",
-  "due_text": "next Monday"
+  "due_datetime": "next Monday",
+  "priority": "P3"
 }
 
 Input: "Neha send the invoice by tonight"
@@ -36,7 +41,8 @@ Output:
 {
   "title": "Send the invoice",
   "assignee": "Neha",
-  "due_text": "tonight"
+  "due_datetime": "tonight",
+  "priority": "P3"
 }
 
 Input: "Schedule a team meeting Priya by 3pm tomorrow"
@@ -44,7 +50,8 @@ Output:
 {
   "title": "Schedule a team meeting",
   "assignee": "Priya",
-  "due_text": "3pm tomorrow"
+  "due_datetime": "3pm tomorrow",
+  "priority": "P3"
 }
 
 Input: "Shruti review the PR before noon"
@@ -52,7 +59,8 @@ Output:
 {
   "title": "Review the PR",
   "assignee": "Shruti",
-  "due_text": "before noon"
+  "due_datetime": "before noon",
+  "priority": "P3"
 }
 
 Input: "Ankit update the documentation by 5th July"
@@ -60,7 +68,8 @@ Output:
 {
   "title": "Update the documentation",
   "assignee": "Ankit",
-  "due_text": "5th July"
+  "due_datetime": "5th July",
+  "priority": "P3"
 }
 
 Input: "Saurabh migrate the database by EOD Thursday"
@@ -68,7 +77,8 @@ Output:
 {
   "title": "Migrate the database",
   "assignee": "Saurabh",
-  "due_text": "EOD Thursday"
+  "due_datetime": "EOD Thursday",
+  "priority": "P3"
 }
 
 Input: "Tarun write test cases by tomorrow morning"
@@ -76,7 +86,8 @@ Output:
 {
   "title": "Write test cases",
   "assignee": "Tarun",
-  "due_text": "tomorrow morning"
+  "due_datetime": "tomorrow morning",
+  "priority": "P3"
 }
 
 Input: "Karan clean up the repo by next week"
@@ -84,11 +95,12 @@ Output:
 {
   "title": "Clean up the repo",
   "assignee": "Karan",
-  "due_text": "next week"
+  "due_datetime": "next week",
+  "priority": "P3"
 }
-
 
 Now extract from this input:
 "{text}"
 
 Respond only with valid JSON.
+python

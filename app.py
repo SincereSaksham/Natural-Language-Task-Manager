@@ -12,16 +12,20 @@ db.init_app(app)
 with app.app_context():
     db.create_all()
 
+
 @app.route('/')
 def index():
     return render_template('index.html')
+
 
 @app.route('/add', methods=['POST'])
 def add_task():
     data = request.get_json()
     text = data['text']
+
     parsed = extract_task_info(text)
 
+    # Priority check
     text_upper = text.upper()
     if "P1" in text_upper:
         priority = "P1"
@@ -35,80 +39,81 @@ def add_task():
         priority = "P3"
 
     task = Task(
-        title=parsed['title'],
-        assignee=parsed['assignee'],
-        due_datetime=parsed['due_datetime'],
+        title=parsed["title"],
+        assignee=parsed["assignee"],
+        due_datetime=parsed["due_text"],   # FIXED
         priority=priority
-        # created_at and updated_at auto-set
     )
+
     db.session.add(task)
     db.session.commit()
 
     return jsonify({
         "id": task.id,
         "title": task.title,
-        "assignee": task.assignee,
-        "due_datetime": task.due_datetime if task.due_datetime else "",
+        "assignee": task.assignee or "",
+        "due_datetime": task.due_datetime or "",
         "priority": task.priority,
         "created_at": (task.created_at.replace(tzinfo=ZoneInfo("UTC"))
-                .astimezone(ZoneInfo("Asia/Kolkata"))
-                .strftime('%Y-%m-%d %I:%M %p')),
-        "updated_at": (task.created_at.replace(tzinfo=ZoneInfo("UTC"))
-                .astimezone(ZoneInfo("Asia/Kolkata"))
-                .strftime('%Y-%m-%d %I:%M %p'))
+                       .astimezone(ZoneInfo("Asia/Kolkata"))
+                       .strftime('%Y-%m-%d %I:%M %p')),
+        "updated_at": (task.updated_at.replace(tzinfo=ZoneInfo("UTC"))
+                       .astimezone(ZoneInfo("Asia/Kolkata"))
+                       .strftime('%Y-%m-%d %I:%M %p'))
     })
+
 
 @app.route('/parse-transcript', methods=['POST'])
 def parse_transcript():
     data = request.get_json()
-    transcript = data.get('transcript', '')
+    transcript = data.get('transcript', "")
 
     try:
         tasks = extract_transcript_tasks(transcript)
         added = 0
 
-        for task_data in tasks:
-            title = task_data.get('title')
-            assignee = task_data.get('assignee')
-            due_datetime = task_data.get('due_text', None)
-            priority = task_data.get('priority', 'P3')
-
+        for t in tasks:
             task = Task(
-                title=title,
-                assignee=assignee,
-                due_datetime=due_datetime,
-                priority=priority
+                title=t["title"],
+                assignee=t["assignee"],
+                due_datetime=t["due_text"],      # FIXED
+                priority=t.get("priority", "P3")
             )
             db.session.add(task)
             added += 1
 
         db.session.commit()
+
         return jsonify({"message": f"{added} tasks parsed and added."}), 200
 
     except Exception as e:
         print("Error in /parse-transcript:", e)
-        return jsonify({"error": "Failed to parse transcript."}), 500
+        return jsonify({"error": "Failed to parse transcript"}), 500
+
 
 @app.route('/all')
 def get_all_tasks():
     tasks = Task.query.order_by(Task.priority).all()
-    task_list = []
+    result = []
+
     for task in tasks:
-        task_list.append({
+        result.append({
             "id": task.id,
             "title": task.title,
-            "assignee": task.assignee,
-            "due_datetime": task.due_datetime if task.due_datetime else "",
-            "priority": f"{task.priority}",
+            "assignee": task.assignee or "",
+            "due_datetime": task.due_datetime or "",
+            "priority": task.priority,
             "is_completed": task.is_completed,
             "created_at": (task.created_at.replace(tzinfo=ZoneInfo("UTC"))
-                .astimezone(ZoneInfo("Asia/Kolkata"))
-                .strftime('%Y-%m-%d %I:%M %p')),
-            "updated_at": (task.created_at.replace(tzinfo=ZoneInfo("UTC"))
-                .astimezone(ZoneInfo("Asia/Kolkata"))
-                .strftime('%Y-%m-%d %I:%M %p'))
+                           .astimezone(ZoneInfo("Asia/Kolkata"))
+                           .strftime('%Y-%m-%d %I:%M %p')),
+            "updated_at": (task.updated_at.replace(tzinfo=ZoneInfo("UTC"))
+                           .astimezone(ZoneInfo("Asia/Kolkata"))
+                           .strftime('%Y-%m-%d %I:%M %p'))
         })
-    return jsonify(task_list)
+
+    return jsonify(result)
+
 
 @app.route('/complete/<int:task_id>', methods=['POST'])
 def complete_task(task_id):
@@ -117,12 +122,14 @@ def complete_task(task_id):
     db.session.commit()
     return jsonify({"message": "Task marked as completed."})
 
+
 @app.route('/delete/<int:task_id>', methods=['DELETE'])
 def delete_task(task_id):
     task = Task.query.get_or_404(task_id)
     db.session.delete(task)
     db.session.commit()
     return jsonify({"message": "Task deleted."})
+
 
 @app.route('/update/<int:task_id>', methods=['POST'])
 def update_task(task_id):
@@ -132,12 +139,15 @@ def update_task(task_id):
     task.title = data.get("title", task.title)
     task.assignee = data.get("assignee", task.assignee)
     task.due_datetime = data.get("due_datetime", task.due_datetime)
-    priority_value = data.get("priority", f"P{task.priority}")
-    task.priority = int(priority_value[1]) if priority_value.startswith("P") else task.priority
 
-    task.updated_at = datetime.now(ZoneInfo("Asia/Kolkata"))  # manually update the timestamp
+    priority_value = data.get("priority", task.priority)
+    task.priority = priority_value
+
+    task.updated_at = datetime.now(ZoneInfo("UTC"))
+
     db.session.commit()
-    return jsonify({"message": "Task updated successfully."})
+    return jsonify({"message": "Task updated successfully"})
+
 
 if __name__ == '__main__':
     app.run(debug=True)
