@@ -1,3 +1,6 @@
+
+<!-- mic button added -->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -48,12 +51,30 @@
           <div class="input-card">
             <h5>Add Single Task</h5>
             <p class="input-description">Enter a task like: <code>Finish landing page Aman by 11pm 20th June P1</code></p>
-            <div class="input-group">
-              <input type="text" id="taskInput" class="form-control" placeholder="Enter a task like 'Finish landing page Aman by 11pm 20th June'">
-              <button class="btn btn-primary" onclick="addTask()">
-                <span class="btn-text">Add Task</span>
-                <span class="btn-icon">➕</span>
-              </button>
+          <div class="input-group">
+
+  <input type="text" id="taskInput" class="form-control"
+    placeholder="Enter a task like 'Finish landing page Aman by 11pm 20th June'">
+
+ 
+
+
+
+    <!-- mic button added -->
+
+ <!-- mic button added for testing -->
+ <button id="micBtn" class="btn btn-secondary" type="'button" onclick="startSpeechToText()" style="margin-right:5px;">
+  🎤
+</button>
+
+
+  <button class="btn btn-primary" onclick="addTask()">
+    <span class="btn-text">Add Task</span>
+    <span class="btn-icon">➕</span>
+  </button>
+
+</div>
+
             </div>
           </div>
         </div>
@@ -298,14 +319,50 @@
   </script>
 
   <footer class="text-center mt-5 py-3 border-top small text-muted">
-    © <span id="year"></span> Saksham &middot;
-    <a href="https://github.com/SincereSaksham" target="_blank" class="text-decoration-none">GitHub</a> &middot;
+    © <span id="year"></span> Sanidhya Singh &middot;
+    <a href="https://github.com/Sanidhyaverse" target="_blank" class="text-decoration-none">GitHub</a> &middot;
     Made with ❤️ using Flask + OpenAI
   </footer>
 
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
   </script>
+  <script>
+function startSpeechToText() {
+    // Check browser support
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Your browser does not support Speech Recognition.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.continuous = false;      // stop automatically
+    recognition.interimResults = false;  // final text only
+    recognition.lang = "en-US";          // English input
+
+    // Start listening
+    recognition.start();
+
+    // When user speaks
+    recognition.onresult = function(event) {
+        const spokenText = event.results[0][0].transcript;
+
+        // Put speech output into the task box
+        document.getElementById("taskInput").value = spokenText;
+
+        // (Optional) Auto-click Add Task
+        // addTask();
+    };
+
+    recognition.onerror = function(event) {
+        alert("Speech recognition error: " + event.error);
+    };
+}
+</script>
+
 
 </body>
 </html>

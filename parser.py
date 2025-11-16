@@ -1,63 +1,108 @@
-import openai
 import os
 import json
+import re
 from dotenv import load_dotenv
+from google import genai
 
-# Load API key from .env file
 load_dotenv()
-openai.api_key = os.getenv("OPENAI_API_KEY")
+client = genai.Client()
+
+
+def safe_json_extract(response_text):
+    """
+    Extract clean JSON from Gemini output even if extra text, markdown,
+    explanation, or code-block is added.
+    """
+
+    # Remove markdown code fences
+    response_text = re.sub(r"```(?:json)?", "", response_text).replace("```", "").strip()
+
+    # Try direct JSON load first
+    try:
+        return json.loads(response_text)
+    except:
+        pass
+
+    # Extract JSON using regex
+    json_match = re.search(r"\{[\s\S]*\}", response_text)
+    if json_match:
+        try:
+            return json.loads(json_match.group(0))
+        except:
+            pass
+
+    # Extract list-style JSON
+    list_match = re.search(r"\[[\s\S]*\]", response_text)
+    if list_match:
+        try:
+            return json.loads(list_match.group(0))
+        except:
+            pass
+
+    print("❌ Could not parse JSON:", response_text)
+    return {}
 
 
 def extract_task_info(text):
+    """Extract a single task using Gemini."""
     try:
-        # Load prompt template from file
         with open("single_task_extraction_prompt.txt", "r", encoding="utf-8") as f:
             prompt_template = f.read()
 
-        # Inject the input text into the template
         prompt = prompt_template.replace("{text}", text)
 
-        # Make the API call
-        response = openai.ChatCompletion.create(
-            model="gpt-3.5-turbo",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.2,
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config={"temperature": 0.1}
         )
-        content = response.choices[0].message["content"]
-        task_data = json.loads(content)
+
+        task = safe_json_extract(response.text)
 
         return {
-            "title": task_data.get("title", text),
-            "assignee": task_data.get("assignee", None),
-            "due_datetime": task_data.get("due_text", None),
+            "title": task.get("title", text),
+            "assignee": task.get("assignee") or "",
+            "due_text": task.get("due_text") or task.get("due_datetime"),
+            "priority": task.get("priority", "P3")
         }
 
     except Exception as e:
-        print("⚠️ GPT Parser failed:", e)
+        print("⚠️ Single task parsing failed:", e)
         return {
             "title": text,
-            "assignee": None,
-            "due_datetime": None,
+            "assignee": "",
+            "due_text": None,
+            "priority": "P3"
         }
-
 
 
 def extract_transcript_tasks(transcript_text):
-    with open('multiple_task_extraction_prompt.txt', 'r', encoding='utf-8') as f:
-        prompt_template = f.read()
-
-    prompt = prompt_template.format(transcript_text=transcript_text)
-
+    """Extract multiple tasks from transcript."""
     try:
-        response = openai.ChatCompletion.create(
-            model="gpt-3.5-turbo",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
+        with open("multiple_task_extraction_prompt.txt", "r", encoding="utf-8") as f:
+            template = f.read()
+
+        prompt = template.replace("{transcript_text}", transcript_text)
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config={"temperature": 0.2}
         )
-        content = response.choices[0].message["content"]
-        tasks = json.loads(content)
-        return tasks  # list of dicts
+
+        raw = safe_json_extract(response.text)
+
+        cleaned = []
+        for t in raw:
+            cleaned.append({
+                "title": t.get("title", ""),
+                "assignee": t.get("assignee") or "",
+                "due_text": t.get("due_text") or t.get("due_datetime"),
+                "priority": t.get("priority", "P3")
+            })
+
+        return cleaned
 
     except Exception as e:
-        print("⚠️ GPT multi-task parser failed:", e)
+        print("⚠️ Transcript parsing failed:", e)
         return []
